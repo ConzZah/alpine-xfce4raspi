@@ -102,7 +102,6 @@ echo '# do daily/weekly/monthly maintenance
 
 # if .firstboot exist, generate ssh keys @ reboot, then remove /etc/firstboot so we only regen once.
 @reboot [ -f /etc/.firstboot/firstboot ] && { rm /etc/.firstboot/firstboot; rm /etc/ssh/ssh_host_*; ssh-keygen -A; sh /etc/.firstboot/resize_sd.sh ;}
-@reboot [ -f /etc/.firstboot/.repart ] && sh /etc/.firstboot/resize_sd.sh
 
 ### FIXES ###
 
