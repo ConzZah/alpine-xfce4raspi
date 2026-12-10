@@ -78,9 +78,9 @@ sed -i -e 's/; read -n1 -s//g' -e 's/doas //g' -e "s#\$USER#$user#g" \
 'nm4alpine/nm4alpine.sh'
 
 ## install setup scripts
-sh 'essentials4alpine/essentials4alpine.sh'
-sh 'xfce4alpine/xfce4alpine.sh'
-sh 'nm4alpine/nm4alpine.sh'
+sh -x 'essentials4alpine/essentials4alpine.sh'
+sh -x 'xfce4alpine/xfce4alpine.sh'
+sh -x 'nm4alpine/nm4alpine.sh'
 
 ## install root crontab
 echo '# do daily/weekly/monthly maintenance
