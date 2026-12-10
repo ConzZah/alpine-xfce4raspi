@@ -5,6 +5,8 @@
 # File: bootstrap.sh
 # /// bootstrap / pre-setup script ///
 
+set -x
+
 ## set vars
 root_pass="${root_pass:-123}"
 hostname="${hostname:-alpine}"
@@ -91,7 +93,7 @@ wget "https://github.com/ConzZah/alpine-xfce4raspi/raw/refs/heads/main/setup.sh"
 chmod +x 'setup.sh'
 
 ## append to crontab (which will get overwritten by setup.sh at runtime)
-echo  '@reboot until ping -q -c 1 -w 1 google.com; do sleep 1; done; [ -f /root/setup.sh ] && { /bin/sh /root/setup.sh; rm -f /root/setup.sh ;}
+echo  '@reboot until ping -q -c 1 -w 1 google.com; do sleep 1; done; [ -f /root/setup.sh ] && { /bin/sh -x /root/setup.sh| tee /dev/tty1; rm -f /root/setup.sh ;}
 ' >> '/root/tmpmnt/var/spool/cron/crontabs/root'
 
 ## cd, unmount & reboot
