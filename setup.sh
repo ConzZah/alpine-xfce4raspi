@@ -22,13 +22,6 @@ apk add build-base cmake linux-headers "linux-$(uname -r| rev| cut -d '-' -f 1| 
 ## install chocolate-doom and featherpad from testing
 apk add chocolate-doom featherpad --repository="http://dl-cdn.alpinelinux.org/alpine/edge/testing"
 
-### install SameBoy
-## download, extract & install prebuilt SameBoy
-curl -LO "https://github.com/ConzZah/sameboy4alpine/releases/download/latest/SameBoy-$(uname -m).7z"
-7z x -y "SameBoy-$(uname -m).7z"
-sh SameBoy/install.sh
-rm -fr "SameBoy-$(uname -m).7z" "Sameboy"
-
 ## create $user
 setup-user -a -g audio,input,video,netdev "${user}"
 
@@ -41,7 +34,7 @@ mv "${user}" "/etc/sudoers.d/${user}"
 chmod 0440 "/etc/sudoers.d/${user}"
 
 ## install dotfiles
-curl -LO "https://github.com/ConzZah/alpine-xfce4-bs/raw/refs/heads/main/dotfilez.7z"
+curl -LO "https://github.com/ConzZah/alpine-xfce4raspi/raw/refs/heads/main/dotfilez.7z"
 7z x -y "dotfilez.7z" -o"/home/$user"
 rm -f "dotfilez.7z"
 
