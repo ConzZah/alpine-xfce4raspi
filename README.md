@@ -5,6 +5,13 @@
 
 **This custom image provides Alpine Linux for Raspberry Pi (4 + 5) with fully configured xfce desktop**
 
+### TODO FOR v0.0.6:
+
+- Detect when drive size has changed and resize automatically
+- re-enable gameboy games and find a better emulator than SameBoy
+- add even more games
+
+
 ### VERSION: v0.0.5
 
 ## what you get:
