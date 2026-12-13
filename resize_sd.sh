@@ -17,41 +17,47 @@
 ## sleep some
 sleep 5
 
-## set default $disk and $part vars
-disk="${disk:-/dev/mmcblk0}"
-part2="p2"
+## init vars
+device=""; bootpart=""
 
 ## check from where the system was started,
-## and change $disk and $part vars
+## and change $device and $part vars
 bootpart="$(mount| grep '/boot'| cut -d ' ' -f 1)"
 
-
-## check if alpine booted from sd
-## (in this case, don't do anything since that's the default)
-printf '%s\n' "$bootpart"| grep -q 'mmcblk0' && :
-
-
-## check if alpine booted from nvme
-printf '%s\n' "$bootpart"| grep -q 'nvme0' && {
-disk="$(printf '%s\n' "$bootpart"| sed 's#p1$##')"
-
-## check if on x86, because in this case $part2 needs to actually be 'p3' since partition 2 is swap
-[ "$(uname -m)" = "x86_64" ] && part2="p3"
+## check if alpine booted from sd or nvme
+printf '%s\n' "$bootpart"| grep -qE 'mmcblk0|nvme0' && {
+device="$(printf '%s\n' "$bootpart"| sed 's#p1$##')"
+part2="p2"
 }
-
 
 ## check if alpine booted from sda1
 ## (this would be a usb stick on raspi, and the norm for x86 on non-nvme drives)
-printf '%s\n' "$bootpart"| grep -q 'sda1' && {
-disk="$(printf '%s\n' "$bootpart"| sed 's#1$##')"
+[ -z "$device" ] && printf '%s\n' "$bootpart"| grep -q 'sda1' && {
+device="$(printf '%s\n' "$bootpart"| sed 's#1$##')"
 part2="2"
-
-## check if on x86, because in this case $part2 needs to actually be '3' since partition 2 is swap
-[ "$(uname -m)" = "x86_64" ] && part2="3"
 }
 
-### get the first sector of the 2nd partiton
-p2_start="$(fdisk -l -o Device,Start "${disk}"| grep "${disk}${part2}" | tr -s ' '| cut -d ' ' -f 2)"
+## if $device is still empty, we fucked up.
+[ -z "$device" ] && exit 1
+
+## strip '/dev/' from $device
+device_name="$(printf '%s\n' "$device"| sed 's#/dev/##g')"
+
+## get the total $device_size in bytes
+device_size="$(lsblk -b| grep -m1 "$device_name"| tr -s ' '| cut -d ' ' -f 4)"
+
+## check if $device_size is the same as in '/etc/.firstboot/last_device_size'.
+## if it is, there is nothing more to be done here.
+[ -f "/etc/.firstboot/last_device_size" ] && \
+[ "$(cat "/etc/.firstboot/last_device_size")" = "$device_size" ] && exit 0
+
+## if '/etc/.firstboot/last_device_size' doesn't exist,
+## write $device size to it and continue
+[ ! -f "/etc/.firstboot/last_device_size" ] && \
+printf '%s\n' "$device_size" > "/etc/.firstboot/last_device_size"
+
+### get the first sector of the 2nd partiton (sectors are apparently always 512 bytes in linux)
+p2_start="$(fdisk -l -o Device,Start "${device}"| grep "${device}${part2}" | tr -s ' '| cut -d ' ' -f 2)"
 
 ### repartition/expand sdcard with fdisk
 (
@@ -62,16 +68,17 @@ echo p # Primary partition
 echo 2 # Partition number (2nd)
 echo "$p2_start" # First sector of 2nd partition ( everything below this is the first partition, which we don't want to overwrite. )
 echo "" # Last sector of 2nd (on no input, fdisk defaults to whatever the last sector is automagically)
-echo w # Write changes to disk
-) | fdisk "$disk"
+echo w # Write changes to device
+) | fdisk "$device"
 
 ## run partprobe to tell the kernel that the tables have turned
 partprobe
 
 ## run resize2fs
-resize2fs -f "${disk}${part2}"
+resize2fs -f "${device}${part2}"
 
 ## remove the firstboot flag, but not this script,
 ## so the user can upgrade to a larger sdcard / usb drive by setting the flag again
 rm -f '/etc/.firstboot/firstboot'
+
 reboot
