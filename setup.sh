@@ -1,4 +1,4 @@
-l#!/usr/bin/env sh
+#!/usr/bin/env sh
 
 # Author: ConzZah
 # Project: alpine-xfce4raspi
