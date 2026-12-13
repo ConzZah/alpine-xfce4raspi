@@ -1,9 +1,11 @@
-#!/usr/bin/env sh
+l#!/usr/bin/env sh
 
 # Author: ConzZah
 # Project: alpine-xfce4raspi
 # File: setup.sh
 # /// core setup script ///
+
+# shellcheck disable=SC2016
 
 ## set vars
 user="${user:-user}"
@@ -29,7 +31,7 @@ setup-user -a -g audio,input,video,netdev "${user}"
 printf '%s' "${user}:${user_pass}"| chpasswd
 
 ## add $user to sudoers
-echo "${user} ALL=(ALL:ALL) ALL" > "${user}"
+printf '%s\n' "${user} ALL=(ALL:ALL) ALL" > "${user}"
 mv "${user}" "/etc/sudoers.d/${user}"
 chmod 0440 "/etc/sudoers.d/${user}"
 
@@ -45,7 +47,7 @@ chmod +x 'resize_sd.sh'
 mv -f 'resize_sd.sh' '/etc/.firstboot'
 
 ## install /boot/usercfg.txt
-echo "dtoverlay=vc4-kms-v3d
+printf '%s\n' "dtoverlay=vc4-kms-v3d
 disable_overscan=1
 dtparam=audio=on
 gpu_mem=${gpu_memory}
@@ -53,7 +55,7 @@ arm_boost=1" > 'usercfg.txt'
 mv -f 'usercfg.txt' '/boot/usercfg.txt'
 
 ## install xorg patch for raspi 5
-echo 'Section "OutputClass"
+printf '%s\n' 'Section "OutputClass"
 Identifier "vc4"
 MatchDriver "vc4"
 Driver "modesetting"
@@ -61,7 +63,7 @@ Option "PrimaryGPU" "true"
 EndSection
 ' > '99-vc4.conf'
 mkdir -p '/etc/X11/xorg.conf.d/'
-mv -f 99-vc4.conf '/etc/X11/xorg.conf.d/'
+mv -f '99-vc4.conf' '/etc/X11/xorg.conf.d/'
 
 ## edit /etc/mke2fs.conf to enable periodic fscks
 sed -i 's#enable_periodic_fsck = 0#enable_periodic_fsck = 1#g' '/etc/mke2fs.conf'
@@ -83,7 +85,7 @@ sh -x 'xfce4alpine/xfce4alpine.sh'
 sh -x 'nm4alpine/nm4alpine.sh'
 
 ## install root crontab
-echo '# do daily/weekly/monthly maintenance
+printf '%s\n' '# do daily/weekly/monthly maintenance
 # min	hour	day	month	weekday	command
 */15	*	*	*	*	run-parts /etc/periodic/15min
 0	*	*	*	*	run-parts /etc/periodic/hourly
@@ -93,17 +95,22 @@ echo '# do daily/weekly/monthly maintenance
 
 ### FIRSTBOOT STUFF ###
 
-# if .firstboot exist, generate ssh keys @ reboot, then remove /etc/firstboot so we only regen once.
-@reboot [ -f /etc/.firstboot/firstboot ] && { rm /etc/.firstboot/firstboot; rm /etc/ssh/ssh_host_*; ssh-keygen -A; sh /etc/.firstboot/resize_sd.sh ;}
+## if .firstboot exist, generate ssh keys @ reboot, then remove /etc/firstboot so we only regen once.
+@reboot [ -f /etc/.firstboot/firstboot ] && { rm /etc/.firstboot/firstboot; rm /etc/ssh/ssh_host_*; ssh-keygen -A ;}
 
 ### FIXES ###
 
-# restart chronyd as soon as we have internet, so we get the system time right:
+## run resize_sd.sh on every boot to see if the $device_size has changed.
+## (if thats the case, write $device_size to a file, resize the device & reboot)
+@reboot [ -f /etc/.firstboot/resize_sd.sh ] && sh /etc/.firstboot/resize_sd.sh
+
+## restart chronyd as soon as we have internet, so we get the system time right:
 @reboot { until ping -q -c 1 -w 1 google.com; do sleep 1; done; rc-service chronyd restart ;} &
+
 ' > 'crontab'; mv -f 'crontab' '/var/spool/cron/crontabs/root'
 
 ## install /etc/motd
-echo "
+printf '%s\n' "
 
 Welcome to Alpine!
 
@@ -118,11 +125,7 @@ You may change this message by editing /etc/motd.
 " > 'motd'; rm -f '/etc/motd'; mv -f 'motd' '/etc/'
 
 ## update xdg-user-dirs manually
-# shellcheck disable=SC2016
-######## RATIONALE ########
-# we don't want the expressions to expand,
-# since we need them literally here
-echo '
+printf '%s\n' '
 XDG_DESKTOP_DIR="$HOME/Desktop"
 XDG_DOWNLOAD_DIR="$HOME/Downloads"
 XDG_TEMPLATES_DIR="$HOME/Templates"
@@ -146,18 +149,18 @@ mkdir -p \
 
 ## write bt.sh and move it to /home/$user
 ## this script currently requires manual execution
-echo "#!/bin/sh
+printf '%s\n' "#!/bin/sh
 git clone --depth=1 https://github.com/conzzah/bt4alpine
 sh bt4alpine/bt4alpine.sh
 rm -rf bt4alpine
 rm /home/$user/bt.sh
-doas reboot" > bt.sh
-chmod +x bt.sh
-mv bt.sh "/home/$user/bt.sh"
+doas reboot" > 'bt.sh'
+chmod +x 'bt.sh'
+mv 'bt.sh' "/home/$user/bt.sh"
 
 ## change default shell to bash
-chsh "${user}" -s /bin/bash
-chsh root -s /bin/bash
+chsh "${user}" -s '/bin/bash'
+chsh 'root' -s '/bin/bash'
 
 ## change ownership of /home/$user
 chown -R "${user}":"${user}" -- "/home/$user".*
