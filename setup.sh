@@ -95,8 +95,8 @@ printf '%s\n' '# do daily/weekly/monthly maintenance
 
 ### FIRSTBOOT STUFF ###
 
-## if .firstboot exist, generate ssh keys @ reboot, then remove /etc/firstboot so we only regen once.
-@reboot [ -f /etc/.firstboot/firstboot ] && { rm /etc/.firstboot/firstboot; rm /etc/ssh/ssh_host_*; ssh-keygen -A ;}
+## if /etc/.firstboot/firstboot exists, re-generate ssh keys @ reboot, then remove /etc/.firstboot/firstboot so we only regen once.
+@reboot [ -f /etc/.firstboot/firstboot ] && { rm /etc/.firstboot/firstboot; rm /etc/.firstboot/last_device_size; rm /etc/ssh/ssh_host_*; ssh-keygen -A ;}
 
 ### FIXES ###
 
