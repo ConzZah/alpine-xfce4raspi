@@ -13,8 +13,8 @@ image_name="alpine-xfce4raspi"
 init () {
 ## depcheck
 missing_deps=""
-deps="resize2fs partprobe lsblk fdisk fsck.fat e2fsck dumpe2fs mount grep sed cut bc dd xz tr df"
- 
+deps="resize2fs partprobe lsblk fdisk fsck.fat e2fsck dumpe2fs mount grep sed cut fzf bc dd xz tr df"
+
 ## update $PATH, so fdisk, fsck.fat, e2fsck, etc can be found
 PATH="$PATH:/sbin:/usr/sbin"
 
@@ -28,11 +28,12 @@ printf '%s\n\n%s\n' "--> ERROR: THE FOLLOWING DEPENDENCIES ARE MISSING:" "$missi
 
 fdisk_l="$(sudo fdisk -l)"
 
+## ask the user for a version number / name
 printf '\n%s' "IMAGE VERSION: "; read -r image_version_number
 
-printf '%s\n' "$fdisk_l"
-
-printf '\n%s' "DEVICE ( example: /dev/sdb ): "; read -r device
+## let the user choose a device via fzf
+device="$(printf '%s\n' "$fdisk_l"| grep -o 'Disk.*/.*'| cut -d ' ' -f 2-4| tr -d ':,'| grep -v 'zram'| \
+fzf --tac --header='--> CHOOSE A DEVICE'| cut -d ' ' -f 1)"
 
 ## strip '/dev/' from $device
 device_name="$(printf '%s\n' "$device"| sed 's#/dev/##g')"
@@ -82,7 +83,7 @@ minsize_blocks_p2="$(sudo resize2fs -P "${device}${part2}"| rev| cut -d ' ' -f 1
 ## convert $minsize_blocks_p2 to bytes and then to mebibytes
 new_size_p2=$((minsize_blocks_p2 * blocksize_p2 / 1048576))
 
-## add 10% extra so we don't run into issues 
+## add 10% extra so we don't run into issues
 ## (just to be safe, i've seen it fail if we just use the minimum size)
 new_size_p2="$(printf '%s\n' "scale=0; ${new_size_p2} * 1.1"| bc)"
 
@@ -95,7 +96,7 @@ new_size_p2="$(printf '%s\n' "$new_size_p2"| cut -d '.' -f 1)"
 final_size="$((total_size_p1 + new_size_p2))"
 
 ### make sure $final_size doesn't exceed $total_size_device, BEFORE we modify the partitions.
-## BECAUSE: for resize2fs to succeed, we need to make sure that enough space is left on the $device for shrinking / expansion of the fs.. 
+## BECAUSE: for resize2fs to succeed, we need to make sure that enough space is left on the $device for shrinking / expansion of the fs..
 [ "$final_size" -gt "$total_size_device" ] && printf '%s\n' "--> ERROR: NO SPACE LEFT ON DEVICE!" && { tmp_unmount; exit 1 ;}
 
 ## make the final edit on the $size variable, so resize2fs & fdisk can use it.
@@ -117,13 +118,14 @@ printf '\n%s\n\n' "PROCEED WITH THESE VALUES? PLS BE SURE, (THIS IS FINAL.)"
 printf '%s\n\n' "DEVICE: $device"
 printf '%s\n\n' "SHRINK PARTITION 2 TO SIZE: $size"
 printf '%s' "[y/n/r] "
-read -r ynr; case $ynr in
+read -r ynr
+case $ynr in
 y|Y)
 create_firstboot_flag
 tmp_unmount
 fixfs
 resizefs_p2
-;; 
+;;
 r|R) tmp_unmount; init ;;
 *) tmp_unmount; exit ;;
 esac
