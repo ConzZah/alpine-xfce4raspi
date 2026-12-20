@@ -22,7 +22,7 @@ apk add git sed sudo curl bash 7zip
 apk add build-base cmake linux-headers "linux-$(uname -r| rev| cut -d '-' -f 1| rev)-dev"
 
 ## install chocolate-doom and featherpad from testing
-apk add chocolate-doom featherpad --repository="http://dl-cdn.alpinelinux.org/alpine/edge/testing"
+apk add chocolate-doom featherpad wmctrl --repository="http://dl-cdn.alpinelinux.org/alpine/edge/testing"
 
 ## create $user
 setup-user -a -g audio,input,video,netdev "${user}"
